@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15251f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Score Keeper">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Card Game Score Keeper</title>
+<style>
+:root{color-scheme:dark;--bg:#101a16;--panel:#1a2922;--panel2:#22352b;--line:#34483c;--text:#f5f6ef;--muted:#b3c0b6;--accent:#b8e0bd;--accentText:#102018;--gold:#f4d27b;--danger:#ffb4a9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:14px;padding:14px 16px;font-weight:700}
+.primary{background:var(--accent);color:var(--accentText)}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.danger{background:#492b29;color:#ffd9d3}
+button:disabled{opacity:.4;cursor:not-allowed}
+.app{max-width:760px;margin:auto;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom));min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 14px;gap:10px}
+.brand{font-weight:850;font-size:21px;letter-spacing:-.5px}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--muted);font-weight:800}
+.screen{display:none}.screen.active{display:block}.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0}
+h1{font-size:29px;line-height:1.12;margin:8px 0}h2{font-size:20px;margin:0 0 12px}p{color:var(--muted);line-height:1.5}
+.game-choice{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;margin:10px 0;background:var(--panel);color:var(--text);border:1px solid var(--line);padding:20px}
+.game-choice strong{font-size:20px}.sub{display:block;color:var(--muted);font-size:13px;font-weight:500;margin-top:4px}
+label{display:block;font-size:12px;font-weight:800;color:var(--muted);letter-spacing:.6px;margin:12px 0 6px}
+input,select{width:100%;background:#111d17;border:1px solid var(--line);border-radius:12px;padding:13px;color:var(--text);min-width:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.actions>*{flex:1}
+.player-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-bottom:1px solid var(--line)}.player-row:last-child{border:0}
+.rank{color:var(--muted);width:25px;font-weight:800}.score{font-size:20px;font-weight:850;font-variant-numeric:tabular-nums}.small{font-size:12px;color:var(--muted)}
+.pill{font-size:11px;font-weight:800;background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:6px 10px;color:var(--muted)}
+.entry{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}
+.entry input{padding:11px}.entry-name{font-weight:700;overflow-wrap:anywhere}
+.nav{display:flex;gap:8px;overflow:auto;padding:4px 0 10px}.nav button{white-space:nowrap;padding:10px 13px;font-size:13px}
+.notice{background:#293b2e;border:1px solid #506b54;color:#e2f3df;padding:13px;border-radius:14px;margin:12px 0}
+.winner{border:1px solid #8a7139;background:#332d1d;text-align:center;padding:22px;border-radius:20px;margin:12px 0}.winner .trophy{font-size:42px}
+.muted{color:var(--muted)}.hidden{display:none!important}.foot{font-size:12px;color:var(--muted);text-align:center;padding:20px 0}
+@media(min-width:600px){.app{padding-left:24px;padding-right:24px}.card{padding:22px}.entry{grid-template-columns:1fr 150px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><div class="eyebrow">CARD NIGHT</div><div class="brand">♠ Card Game Score Keeper</div></div><span class="pill" id="saveState">Saved on this device</span></header>
+
+<section id="home" class="screen active">
+ <div class="card"><div style="font-size:40px">🃏</div><h1>Keep the game moving.</h1><p>Track every player, every round and every point. Your game is saved on this device.</p></div>
+ <h2>Choose a game</h2>
+ <button class="game-choice" data-game="Bray"><span>♣ <strong>Bray</strong><span class="sub">Automatic call and result scoring</span></span><span>→</span></button>
+ <button class="game-choice" data-game="Rummy"><span>♦ <strong>Rummy</strong><span class="sub">Enter each player's round score</span></span><span>→</span></button>
+ <div class="card" id="resumeCard" hidden><h2>Continue your game</h2><p id="resumeText"></p><button class="primary" id="resumeBtn">Resume game</button> <button class="secondary" id="discardBtn">Discard</button></div>
+ <p class="small">Bray scoring: exact call = call; +1 = call + 0.1; +2 = call + 0.2; below call or above call +2 = −3.0.</p>
+</section>
+
+<section id="setup" class="screen">
+ <button class="secondary" id="backHome">← Back</button><h1 id="setupTitle">New Bray game</h1>
+ <div class="card">
+  <label for="target">FINAL SCORE / WINNING TARGET</label><input id="target" type="number" min="1" value="50">
+  <label for="count">NUMBER OF PLAYERS (2–12)</label><input id="count" type="number" min="2" max="12" value="4">
+  <button class="secondary" style="width:100%;margin-top:14px" id="makeNames">Continue → Enter names</button>
+  <div id="nameFields"></div><button class="primary hidden" style="width:100%;margin-top:14px" id="startGame">Start game</button>
+ </div>
+</section>
+
+<section id="play" class="screen">
+ <div class="nav"><button class="secondary" id="navRound">Round</button><button class="secondary" id="navBoard">Leaderboard</button><button class="secondary" id="navHistory">History</button></div>
+ <div class="grid"><div><div class="eyebrow" id="gameName">BRAY</div><h1 id="roundTitle">Round 1</h1></div><div style="text-align:right"><span class="pill" id="targetPill">Target: 50</span><div class="small" id="phaseLabel" style="margin-top:9px">Calls</div></div></div>
+ <div id="winnerBox" class="winner hidden"><div class="trophy">🏆</div><h2 id="winnerTitle">Winner!</h2><p id="winnerDetail"></p></div>
+ <div id="roundView">
+  <div class="card"><h2 id="phaseTitle">Round 1 · Player calls</h2><p id="phaseHelp">Enter every player's call.</p><div id="roundEntries"></div><div class="actions"><button class="primary" id="submitRound">Submit calls</button></div><p class="small" id="roundHint">Every player must enter a value.</p></div>
+ </div>
+ <div id="boardView" class="card hidden"><h2>🏆 Live leaderboard</h2><div id="leaderboard"></div></div>
+ <div id="historyView" class="card hidden"><h2>Round history</h2><div id="historyList"></div></div>
+ <div class="actions"><button class="secondary" id="nextRound" disabled>Next round →</button><button class="secondary" id="newGame">New game</button></div>
+</section>
+<div class="foot">Scores are stored locally in this browser on this device.</div>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const KEY='cardScoreKeeper_v1';
+let state=null,setupGame='Bray',namesReady=false;
+function save(){if(state){localStorage.setItem(KEY,JSON.stringify(state));$('saveState').textContent='✓ Saved';}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}}
+function screen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));}
+function msg(text){$('roundHint').textContent=text}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function sorted(){return [...state.players].sort((a,b)=>b.total-a.total||a.order-b.order)}
+function renderBoard(){ $('leaderboard').innerHTML=sorted().map((p,i)=>`<div class="player-row"><div style="display:flex;align-items:center;min-width:0"><span class="rank">${i+1}.</span><strong>${esc(p.name)}</strong></div><div style="text-align:right"><div class="score">${p.total.toFixed(1)}</div><div class="small">points</div></div></div>`).join('');}
+function showTab(tab){$('roundView').classList.toggle('hidden',tab!=='round');$('boardView').classList.toggle('hidden',tab!=='board');$('historyView').classList.toggle('hidden',tab!=='history');if(tab==='board')renderBoard();if(tab==='history')renderHistory();}
+$('navRound').onclick=()=>showTab('round');$('navBoard').onclick=()=>showTab('board');$('navHistory').onclick=()=>showTab('history');
+function renderHistory(){if(!state.rounds.length){$('historyList').innerHTML='<p>No completed rounds yet.</p>';return}
+$('historyList').innerHTML=state.rounds.map(r=>`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><strong>Round ${r.number}</strong>${r.rows.map(x=>`<div class="player-row"><span>${esc(x.name)} <span class="small">${state.game==='Bray'?`(${x.call} → ${x.result})`:''}</span></span><strong>${x.score>=0?'+':''}${x.score.toFixed(1)}</strong></div>`).join('')}</div>`).join('');}
+function startSetup(g){setupGame=g;namesReady=false;$('setupTitle').textContent='New '+g+' game';$('target').value=50;$('count').value=4;$('nameFields').innerHTML='';$('startGame').classList.add('hidden');screen('setup')}
+document.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>startSetup(b.dataset.game));
+$('backHome').onclick=()=>screen('home');
+$('makeNames').onclick=()=>{let n=Number($('count').value);if(!Number.isInteger(n)||n<2||n>12){alert('Choose between 2 and 12 players.');return}
+$('nameFields').innerHTML=Array.from({length:n},(_,i)=>`<label>PLAYER ${i+1}</label><input class="pname" maxlength="24" placeholder="Player ${i+1}" value="${i<4?'Player '+(i+1):''}">`).join('');$('startGame').classList.remove('hidden');namesReady=true;};
+$('startGame').onclick=()=>{let target=Number($('target').value),players=[...document.querySelectorAll('.pname')].map((x,i)=>({name:x.value.trim(),total:0,order:i}));if(!Number.isFinite(target)||target<=0){alert('Enter a valid target score.');return}if(players.some(p=>!p.name)||new Set(players.map(p=>p.name.toLowerCase())).size!==players.length){alert('Enter a unique name for every player.');return}
+state={game:setupGame,target,players,round:1,phase:setupGame==='Bray'?'calls':'scores',calls:[],rounds:[],complete:false,winners:[]};save();renderGame();screen('play');};
+function renderGame(){if(!state)return;$('gameName').textContent=state.game.toUpperCase();$('roundTitle').textContent=state.complete?'Game complete':'Round '+state.round;$('targetPill').textContent='Target: '+state.target;$('phaseLabel').textContent=state.complete?'Finished':state.phase==='calls'?'Calls':state.phase==='results'?'Results':'Round scores';renderBoard();renderRound();renderHistory();$('winnerBox').classList.toggle('hidden',!state.complete);if(state.complete){$('winnerTitle').textContent=state.winners.length===1?state.winners[0].name+' wins!':'It’s a tie!';$('winnerDetail').textContent=state.winners.map(w=>w.name+' · '+w.total.toFixed(1)+' points').join('  |  ');$('roundView').classList.add('hidden');$('nextRound').disabled=true;$('nextRound').textContent='Game over';}else{$('roundView').classList.remove('hidden');$('nextRound').disabled=state.phase!=='done';$('nextRound').textContent='Next round →';}}
+function renderRound(){if(state.complete)return;let phase=state.phase,bray=state.game==='Bray';let isCall=phase==='calls';let title=bray?(isCall?'Player calls':'Player results'):'Enter round scores';$('phaseTitle').textContent=`Round ${state.round} · ${title}`;$('phaseHelp').textContent=bray?(isCall?'Enter each player’s call. Everyone plays every round.':'Enter each player’s actual result.'):'Enter each player’s points for this round. Use negative values if your Rummy rules require them.';let values=bray?(isCall?state.calls:state.results||[]):state.rummyScores||[];$('roundEntries').innerHTML=state.players.map((p,i)=>`<div class="entry"><div class="entry-name">${esc(p.name)}</div><input aria-label="${esc(p.name)} ${title}" type="number" step="1" data-i="${i}" value="${values[i]??''}" placeholder="${bray?(isCall?'Call':'Result'):'Points'}"></div>`).join('');$('submitRound').textContent=bray?(isCall?'Submit calls →':'Submit results →'):'Submit round scores →';}
+function getValues(){let els=[...$('roundEntries').querySelectorAll('input')];if(els.some(x=>x.value.trim()===''||!Number.isFinite(Number(x.value))||!Number.isInteger(Number(x.value)))){alert('Enter a whole-number value for every player.');return null}return els.map(x=>Number(x.value))}
+function finishRound(scores,details){state.players.forEach((p,i)=>p.total=Number((p.total+scores[i]).toFixed(1)));state.rounds.push({number:state.round,rows:state.players.map((p,i)=>({name:p.name,score:scores[i],...(details[i]||{})}))});let qualified=state.players.filter(p=>p.total>=state.target);if(qualified.length){let high=Math.max(...qualified.map(p=>p.total));state.winners=qualified.filter(p=>p.total===high)}state.complete=qualified.length>0;state.phase='done';save();renderGame();showTab('board');}
+$('submitRound').onclick=()=>{if(state.complete)return;let vals=getValues();if(!vals)return;
+if(state.game==='Bray'&&state.phase==='calls'){state.calls=vals;state.phase='results';save();renderGame();return}
+if(state.game==='Bray'){let scores=state.players.map((p,i)=>{let c=state.calls[i],r=vals[i];if(r<c||r>c+2)return -3;if(r===c)return c;if(r===c+1)return Number((c+.1).toFixed(1));return Number((c+.2).toFixed(1))});finishRound(scores,state.players.map((p,i)=>({call:state.calls[i],result:vals[i]})));}
+else{state.rummyScores=vals;finishRound(vals,state.players.map((p,i)=>({result:vals[i]})));}
+};
+$('nextRound').onclick=()=>{if(!state||state.complete||state.phase!=='done')return;state.round++;state.phase=state.game==='Bray'?'calls':'scores';state.calls=[];state.results=[];state.rummyScores=[];save();renderGame();showTab('round');};
+$('newGame').onclick=()=>{if(confirm('Start a new game? The current game remains available to resume from the home screen until you discard it.')){screen('home');refreshResume();}};
+function refreshResume(){let old=load();$('resumeCard').hidden=!old;if(old){$('resumeText').textContent=old.game+' · Round '+old.round+' · '+old.players.length+' players';}}
+$('resumeBtn').onclick=()=>{state=load();if(state){renderGame();screen('play');showTab(state.complete?'board':'round')}};
+$('discardBtn').onclick=()=>{if(confirm('Permanently discard the saved game?')){localStorage.removeItem(KEY);state=null;refreshResume();}};
+state=load();refreshResume();if(state){$('saveState').textContent='✓ Game saved';}
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script></body>
+</html>
